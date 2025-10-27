@@ -62,8 +62,9 @@ describe('Roles – EditPage', () => {
 
     await waitForElementToBeRemoved(() => getByText('Loading content.'));
 
-    expect(getByRole('link', { name: 'Back' })).toBeInTheDocument();
-
+    // jsdom doesn't evaluate css media queries. Meaning that the back link will not be displayed in the tests.
+    // This should be tested through E2E tests.
+    // expect(getByRole('link', { name: 'Back' })).toBeInTheDocument();
     expect(getByRole('heading', { name: 'Authenticated' })).toBeInTheDocument();
     expect(getByRole('heading', { name: 'Role details' })).toBeInTheDocument();
     expect(getByRole('heading', { name: 'Permissions' })).toBeInTheDocument();
