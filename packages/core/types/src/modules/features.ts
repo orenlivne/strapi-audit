@@ -1,6 +1,6 @@
 export interface FeaturesConfig {
   future?: {
-    unstableGuidedTour?: boolean;
+    unstableAILocalizations?: boolean;
   };
 }
 
@@ -11,6 +11,5 @@ export interface FeaturesService {
   config: FeaturesConfig | undefined;
   future: {
     isEnabled: (futureFlagName: string) => boolean;
-    unstableGuidedTour?: boolean;
   };
 }

@@ -1,5 +1,5 @@
 module.exports = ({ env }) => ({
   future: {
-    unstableGuidedTour: false,
+    unstableAILocalizations: true,
   },
 });
