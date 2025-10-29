@@ -161,6 +161,8 @@ const LocalePickerAction = ({
   });
   const { data: settings } = useGetSettingsQuery();
   const isAiAvailable = useAIAvailability();
+  const setValues = useForm('LocalePickerAction', (state) => state.setValues);
+  const { getDocument } = useDocumentActions();
 
   const handleSelect = React.useCallback(
     (value: string) => {
@@ -175,6 +177,74 @@ const LocalePickerAction = ({
     },
     [query.plugins, setQuery]
   );
+
+  const nonTranslatedFields = React.useMemo(() => {
+    if (!schema?.attributes) return [];
+    return Object.keys(schema.attributes).filter((field) => {
+      const attribute = schema.attributes[field] as Record<string, unknown>;
+      return (attribute?.pluginOptions as any)?.i18n?.localized === false;
+    });
+  }, [schema?.attributes]);
+
+  const sourceLocale = React.useMemo(() => {
+    if (!Array.isArray(locales) || !meta?.availableLocales) return null;
+
+    const defaultLocale = locales.find((locale: Locale) => locale.isDefault);
+    const existingLocales = meta.availableLocales.map((loc) => loc.locale);
+
+    return defaultLocale &&
+      existingLocales.includes(defaultLocale.code) &&
+      defaultLocale.code !== currentDesiredLocale
+      ? defaultLocale.code
+      : existingLocales.find((locale) => locale !== currentDesiredLocale);
+  }, [locales, meta?.availableLocales, currentDesiredLocale]);
+
+  const fetchSourceLocaleData = React.useCallback(async () => {
+    if (!sourceLocale || !documentId) return;
+
+    try {
+      const response = await getDocument({
+        collectionType,
+        model,
+        documentId,
+        params: { locale: sourceLocale },
+      });
+
+      if (response?.data && nonTranslatedFields.length > 0) {
+        const dataToSet = nonTranslatedFields.reduce(
+          (acc: Record<string, unknown>, field: string) => {
+            acc[field] = response.data[field];
+            return acc;
+          },
+          {}
+        );
+
+        if (Object.keys(dataToSet).length > 0) {
+          setValues(dataToSet);
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to fetch source locale data for non-translatable fields:', error);
+    }
+  }, [
+    sourceLocale,
+    documentId,
+    collectionType,
+    model,
+    getDocument,
+    nonTranslatedFields,
+    setValues,
+  ]);
+
+  /**
+   * Prefilling form with non-translatable fields from already existing locale
+   */
+  React.useEffect(() => {
+    // Only run when creating a new locale (no document ID yet) and when we have non-translatable fields
+    if (!document?.id && nonTranslatedFields.length > 0 && sourceLocale) {
+      fetchSourceLocaleData();
+    }
+  }, [document?.id, nonTranslatedFields.length, sourceLocale, fetchSourceLocaleData]);
 
   React.useEffect(() => {
     if (!Array.isArray(locales) || !hasI18n) {
